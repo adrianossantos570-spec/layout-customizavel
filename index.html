@@ -1,651 +1,261 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tela de Espera - Live Stream Overlay</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Fontes do Google Fonts para os diferentes temas -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Montserrat:wght@700;900&family=Press+Start+2P&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-  <!-- Ícones Lucide -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <style>
-    :root {
-      --accent-color: #a855f7;
-      --accent-glow: rgba(168, 85, 247, 0.5);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      font-family: 'Inter', sans-serif;
-      transition: background-color 0.3s ease;
-    }
-
-    /* Fundos animados */
-    .bg-animated-dark {
-      background: radial-gradient(circle at 50% 50%, #18181b 0%, #09090b 100%);
-    }
-
-    .bg-grid-pattern {
-      background-image: 
-        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-      background-size: 48px 48px;
-      animation: panGrid 25s linear infinite;
-    }
-
-    @keyframes panGrid {
-      0% { background-position: 0 0; }
-      100% { background-position: 48px 48px; }
-    }
-
-    /* Fundo quadriculado sutil APENAS no modo preview transparente quando o painel está aberto, para visualização */
-    body.transparent-preview-hint {
-      background-color: #121214;
-      background-image: 
-        linear-gradient(45deg, #1c1c21 25%, transparent 25%), 
-        linear-gradient(-45deg, #1c1c21 25%, transparent 25%), 
-        linear-gradient(45deg, transparent 75%, #1c1c21 75%), 
-        linear-gradient(-45deg, transparent 75%, #1c1c21 75%);
-      background-size: 24px 24px;
-      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
-    }
-
-    /* Fundo 100% transparente real para o OBS */
-    body.true-transparent {
-      background: transparent !important;
-      background-image: none !important;
-    }
-
-    /* Estilos de Temas */
-    /* 1. Gamer Dark */
-    .theme-gamer .main-title {
-      font-family: 'Montserrat', sans-serif;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      text-shadow: 0 0 28px var(--accent-glow);
-    }
-    .theme-gamer .timer-box {
-      font-family: 'Rajdhani', sans-serif;
-      font-weight: 700;
-      border: 2px solid var(--accent-color);
-      box-shadow: 0 0 25px var(--accent-glow), inset 0 0 15px var(--accent-glow);
-      background: rgba(15, 15, 20, 0.75);
-      backdrop-filter: blur(8px);
-    }
-
-    /* 2. Retrô / Nostalgia */
-    .theme-retro .main-title {
-      font-family: 'Press Start 2P', monospace;
-      line-height: 1.4;
-      text-shadow: 4px 4px 0px #000, 0 0 20px var(--accent-glow);
-    }
-    .theme-retro .subtitle-text,
-    .theme-retro .footer-text {
-      font-family: 'Rajdhani', sans-serif;
-      letter-spacing: 0.08em;
-    }
-    .theme-retro .timer-box {
-      font-family: 'Press Start 2P', monospace;
-      border: 4px solid var(--accent-color);
-      box-shadow: 6px 6px 0px #000;
-      background: rgba(10, 10, 14, 0.85);
-      border-radius: 4px !important;
-    }
-
-    /* 3. Minimalista / No Commentary */
-    .theme-minimal .main-title {
-      font-family: 'Inter', sans-serif;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    .theme-minimal .timer-box {
-      font-family: 'Inter', sans-serif;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-left: 4px solid var(--accent-color);
-      background: rgba(18, 18, 22, 0.65);
-      backdrop-filter: blur(10px);
-    }
-
-    /* Animação suave de flutuação e pulso */
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.65; transform: scale(0.96); }
-    }
-    .live-dot {
-      background-color: var(--accent-color);
-      box-shadow: 0 0 12px var(--accent-color);
-      animation: pulseGlow 2s infinite ease-in-out;
-    }
-
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
-    .animate-float {
-      animation: floatSlow 5s ease-in-out infinite;
-    }
-
-    /* Scrollbar customizada no painel */
-    ::-webkit-scrollbar {
-      width: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #18181b;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #3f3f46;
-      border-radius: 999px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tela de espera para live</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Montserrat:wght@700;900&family=Press+Start+2P&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--a:#a855f7;--g:rgba(168,85,247,.5)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{overflow:hidden;font-family:Inter,sans-serif;color:#fff;background:#09090b;user-select:none}
+body.tr{background:transparent}
+body.tr:not(.obs){background:#121214 repeating-conic-gradient(#1c1c21 0 25%,transparent 0 50%) 0 0/24px 24px}
+body.tr #bg{display:none}
+#bg>div{position:fixed;inset:0;pointer-events:none}
+#bgc{}
+#bgi{background-size:cover;background-position:center;display:none}
+#dim{background:#000;opacity:0}
+#grid{background-image:linear-gradient(to right,rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.04) 1px,transparent 1px);background-size:48px 48px;animation:pan 25s linear infinite}
+@keyframes pan{to{background-position:48px 48px}}
+#stage{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 24px 96px}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:8px 18px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 12px var(--a);animation:pulse 2s infinite ease-in-out}
+@keyframes pulse{50%{opacity:.6;transform:scale(.9)}}
+#bTxt{font-size:clamp(.7rem,1.3vw,.95rem);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#e4e4e7}
+#cover{display:none;max-height:38vh;object-fit:contain;border-radius:14px;margin:22px 0 4px;box-shadow:0 0 36px var(--g),0 12px 30px rgba(0,0,0,.5);border:2px solid var(--a)}
+.ti{font-size:clamp(2rem,6vw,5rem);line-height:1.1;margin:22px 0 12px;max-width:1000px;word-break:break-word;text-shadow:0 0 28px var(--g)}
+.st{font-size:clamp(1rem,2vw,1.6rem);color:#d4d4d8;max-width:720px;margin:0 0 30px;line-height:1.5}
+.tb{padding:18px 44px;border-radius:18px;display:inline-flex;flex-direction:column;align-items:center;background:rgba(15,15,20,.75);border:2px solid var(--a)}
+#lbl{font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;color:#a1a1aa;margin-bottom:4px;font-weight:600}
+#tm{font-size:clamp(2.6rem,7vw,5.5rem);letter-spacing:.05em;font-variant-numeric:tabular-nums}
+#tw{animation:fl 5s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-6px)}}
+#foot{position:fixed;bottom:28px;left:0;right:0;display:flex;justify-content:center;z-index:1;padding:0 20px}
+#foot .pill{color:#d4d4d8;font-size:clamp(.75rem,1.4vw,1.05rem)}
+#foot i{width:8px;height:8px;border-radius:50%;background:var(--a)}
+/* temas de estilo */
+.t-gamer .ti{font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+.t-gamer .tb{font-family:Rajdhani,sans-serif;font-weight:700;box-shadow:0 0 25px var(--g),inset 0 0 15px var(--g);backdrop-filter:blur(8px)}
+.t-retro .ti{font-family:'Press Start 2P',monospace;line-height:1.4;text-shadow:4px 4px 0 #000,0 0 20px var(--g)}
+.t-retro .st,.t-retro #foot{font-family:Rajdhani,sans-serif;letter-spacing:.08em}
+.t-retro .tb{font-family:'Press Start 2P',monospace;border-width:4px;border-radius:4px;box-shadow:6px 6px 0 #000;background:rgba(10,10,14,.85)}
+.t-min .ti{font-weight:800;letter-spacing:-.02em;text-shadow:none}
+.t-min .tb{font-weight:600;border:1px solid rgba(255,255,255,.15);border-left:4px solid var(--a);backdrop-filter:blur(10px)}
+/* painel */
+#tg{position:fixed;top:14px;right:16px;z-index:11;padding:9px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(24,24,27,.9);color:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+#panel{position:fixed;top:58px;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));background:rgba(24,24,27,.96);border:1px solid rgba(255,255,255,.15);border-radius:16px;z-index:10;display:flex;flex-direction:column;overflow:hidden;font-size:13px;user-select:auto}
+#panel.off{display:none}
+.obs #panel,.obs #tg{display:none!important}
+#pb{padding:6px 16px 16px;overflow-y:auto;flex:1}
+#pf{padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);background:rgba(9,9,11,.7)}
+#panel h3{font-size:13px;margin:18px 0 2px;color:#fff;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+#panel h3:first-child{border:0;padding-top:8px;margin-top:6px}
+#panel label{display:block;font-size:12px;color:#a1a1aa;margin:9px 0 4px}
+#panel input[type=text],#panel input[type=number],#panel input[type=time],#panel select,#panel textarea{width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#09090b;color:#fff;font:inherit}
+#panel textarea{resize:none}
+#panel input[type=color]{width:44px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+#panel input[type=range]{width:100%;accent-color:var(--a)}
+#panel input[type=file]{font-size:12px;color:#a1a1aa;width:100%}
+#panel input:focus,#panel select:focus,#panel textarea:focus,#panel button:focus-visible,#tg:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1}
+.chk{display:flex!important;align-items:center;gap:8px;color:#e4e4e7!important}
+.bt{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#27272a;color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;text-align:left}
+.bt:hover{background:#3f3f46}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pal button{padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.12);color:#fff;font:600 11px Inter,sans-serif;cursor:pointer}
+.go{width:100%;padding:11px;border-radius:12px;border:0;background:var(--a);color:#fff;font:700 13px Inter,sans-serif;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#msg{margin:8px 0 0;font-size:12px;color:#6ee7b7;text-align:center;min-height:16px}
+.sm{font-size:11px;color:#71717a;margin:4px 0 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
 </head>
-<body class="bg-animated-dark text-white min-h-screen flex flex-col justify-between relative select-none">
+<body>
+<div id="bg"><div id="bgc"></div><div id="bgi"></div><div id="grid"></div><div id="dim"></div></div>
 
-  <!-- Camada de Grade Animada e Brilho Ambiente (Oculta quando Transparente) -->
-  <div id="bgLayers" class="fixed inset-0 pointer-events-none z-0 transition-opacity duration-300">
-    <div class="absolute inset-0 bg-grid-pattern"></div>
-    <div id="ambientOrb" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full blur-[140px] opacity-25 transition-colors duration-300" style="background-color: var(--accent-color);"></div>
+<main id="stage" class="t-gamer">
+  <div class="pill"><span class="dot"></span><span id="bTxt"></span></div>
+  <img id="cover" alt="Capa do jogo">
+  <h1 id="ti" class="ti"></h1>
+  <p id="st" class="st"></p>
+  <div id="tw"><div class="tb"><span id="lbl"></span><div id="tm">00:00</div></div></div>
+</main>
+<footer id="foot"><div class="pill"><i></i><span id="ft"></span></div></footer>
+
+<button id="tg" onclick="togglePanel()" title="Mostrar ou ocultar o editor (tecla H)">Editor (H)</button>
+
+<aside id="panel">
+ <div id="pb">
+  <h3>Textos</h3>
+  <div class="g2" style="margin-top:8px">
+   <button class="bt" onclick="preset('inicio')">🎬 Já vai começar</button>
+   <button class="bt" onclick="preset('gamer')">🎮 Carregando jogo</button>
+   <button class="bt" onclick="preset('pausa')">☕ Volto já</button>
+   <button class="bt" onclick="preset('fim')">🏁 Live encerrada</button>
+  </div>
+  <label>Etiqueta superior</label><input type="text" data-k="badge">
+  <label>Título principal</label><input type="text" data-k="title">
+  <label>Subtítulo</label><textarea rows="2" data-k="sub"></textarea>
+  <label>Rodapé / redes sociais</label><input type="text" data-k="footer">
+
+  <h3>Temporizador</h3>
+  <label class="chk"><input type="checkbox" data-k="showTimer"> Exibir temporizador</label>
+  <label>Texto acima do relógio</label><input type="text" data-k="label">
+  <label>Texto quando chegar em zero</label><input type="text" data-k="endText">
+  <label>Tipo de contagem</label>
+  <select data-k="mode"><option value="dur">Duração (minutos e segundos)</option><option value="clock">Até um horário (ex.: 20:00)</option></select>
+  <div class="row">
+   <div><label>Minutos</label><input type="number" min="0" max="999" data-k="min"></div>
+   <div><label>Segundos</label><input type="number" min="0" max="59" data-k="sec"></div>
+   <div><label>Horário</label><input type="time" data-k="clock"></div>
+  </div>
+  <div class="g3" style="margin-top:10px">
+   <button class="bt" onclick="startT()">▶ Iniciar</button>
+   <button class="bt" onclick="pauseT()">⏸ Pausar</button>
+   <button class="bt" onclick="resetT()">↺ Zerar</button>
+  </div>
+  <p class="sm">Na versão do OBS, a contagem por duração reinicia sozinha quando a cena aparece.</p>
+
+  <h3>Cores e estilo</h3>
+  <label>Estilo visual</label>
+  <select data-k="theme"><option value="t-gamer">Gamer (neon moderno)</option><option value="t-retro">Retrô (pixel e arcade)</option><option value="t-min">Minimalista</option></select>
+  <label>Temas coloridos</label><div id="pal"></div>
+  <div class="row" style="margin-top:6px">
+   <div><label>Destaque</label><input type="color" data-k="accent"></div>
+   <div><label>Fundo (centro)</label><input type="color" data-k="c1"></div>
+   <div><label>Fundo (borda)</label><input type="color" data-k="c2"></div>
   </div>
 
-  <!-- =====================================================================
-       PALCO PRINCIPAL DA LIVE (OVERLAY)
-       ===================================================================== -->
-  <main id="stage" class="theme-gamer relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-10 text-center w-full max-w-5xl mx-auto">
-    
-    <!-- Badge Superior -->
-    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/50 border border-white/10 backdrop-blur-md mb-6 shadow-lg">
-      <span class="w-2.5 h-2.5 rounded-full live-dot"></span>
-      <span id="displayBadge" class="text-xs sm:text-sm font-semibold tracking-widest uppercase text-zinc-200">TRANSMISSÃO AO VIVO</span>
-    </div>
+  <h3>Foto de fundo</h3>
+  <label>Escolher imagem do computador</label><input type="file" id="bgF" accept="image/*">
+  <label>Ou colar o link de uma imagem</label><input type="text" data-k="bgUrl" placeholder="https://...">
+  <label>Escurecer a foto</label><input type="range" min="0" max="90" data-k="dim">
+  <button class="bt" style="margin-top:8px" onclick="rm('bg')">Remover foto de fundo</button>
 
-    <!-- Título Principal -->
-    <h1 id="displayTitle" class="main-title text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-white mb-4 transition-all duration-300 break-words max-w-4xl">
-      A LIVE JÁ VAI COMEÇAR
-    </h1>
+  <h3>Capa do jogo</h3>
+  <label>Escolher imagem do computador</label><input type="file" id="cvF" accept="image/*">
+  <label>Ou colar o link de uma imagem</label><input type="text" data-k="coverUrl" placeholder="https://...">
+  <label>Tamanho da capa</label><input type="range" min="80" max="500" data-k="cs">
+  <button class="bt" style="margin-top:8px" onclick="rm('cover')">Remover capa</button>
 
-    <!-- Subtítulo -->
-    <p id="displaySubtitle" class="subtitle-text text-base sm:text-xl md:text-2xl text-zinc-300 max-w-2xl mb-10 font-normal leading-relaxed">
-      Ajeita o fone, pega um café e aproveita a gameplay. Começamos em instantes!
-    </p>
+  <h3>Fundo transparente</h3>
+  <label class="chk"><input type="checkbox" data-k="tr"> Transparente, para sobrepor a gameplay no OBS</label>
 
-    <!-- Caixa do Temporizador Regressivo -->
-    <div id="timerWrapper" class="animate-float mb-8">
-      <div class="timer-box px-8 py-5 sm:px-12 sm:py-6 rounded-2xl inline-flex flex-col items-center">
-        <span class="text-[11px] uppercase tracking-[0.25em] text-zinc-400 mb-1 font-sans font-semibold">Começando em</span>
-        <div id="displayTimer" class="text-4xl sm:text-6xl md:text-7xl text-white tracking-wider tabular-nums">
-          05:00
-        </div>
-      </div>
-    </div>
+  <button class="bt" style="margin-top:18px" onclick="resetAll()">Restaurar tudo ao padrão</button>
+ </div>
+ <div id="pf">
+  <button class="go" onclick="exp()">Baixar HTML pronto para o OBS</button>
+  <p id="msg"></p>
+ </div>
+</aside>
 
-  </main>
+<script>
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+let PRESET=null;
+const $=id=>document.getElementById(id),KEY='layoutLiveV2';
+const DEF={badge:'Transmissão ao vivo',title:'A LIVE JÁ VAI COMEÇAR',sub:'Ajeita o fone, pega um café e aproveita a gameplay. Começamos em instantes!',footer:'Jogo de hoje: Gameplay Especial • Siga @seucanal nas redes sociais',label:'Começando em',endText:'Começando agora!',theme:'t-gamer',accent:'#a855f7',c1:'#1e1033',c2:'#09090b',bgUrl:'',bgData:'',dim:40,coverUrl:'',coverData:'',cs:220,showTimer:true,mode:'dur',min:5,sec:0,clock:'20:00',tr:false};
+const PALS=[['Roxo neon','#a855f7','#1e1033','#09090b'],['Oceano','#06b6d4','#062a3a','#020617'],['Floresta','#10b981','#052e22','#030a07'],['Pôr do sol','#fb923c','#4a1d2f','#1a0a1f'],['Rosa choque','#ec4899','#3b0a2a','#12040d'],['Fogo','#ef4444','#450a0a','#0c0404'],['Ouro','#facc15','#3a2e05','#0b0a02'],['Gelo','#7dd3fc','#0c2a44','#050a14'],['Cyberpunk','#f0abfc','#2e1065','#0a1a3a']];
+const PR={
+ inicio:{badge:'Transmissão ao vivo',title:'A LIVE JÁ VAI COMEÇAR',sub:'Ajeita o fone, pega um café e aproveita a gameplay. Começamos em instantes!',label:'Começando em',endText:'Começando agora!',showTimer:true},
+ gamer:{badge:'Preparando o lobby',title:'CARREGANDO A GAMEPLAY...',sub:'Ajustando os controles e preparando a tela. O jogo começa já!',label:'Jogo começa em',endText:'Bora jogar!',showTimer:true},
+ pausa:{badge:'Intervalo rápido',title:'VOLTO JÁ!',sub:'Fui pegar uma água e esticar as pernas. Não sai daí, continuamos em instantes!',label:'Volto em',endText:'Já já volto!',showTimer:true},
+ fim:{badge:'Transmissão finalizada',title:'OBRIGADO POR ASSISTIR!',sub:'Valeu pela companhia na live de hoje. Nos vemos na próxima!',label:'',endText:'',showTimer:false}
+};
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+let S=Object.assign({},DEF,PRESET||load());
+function save(){if(PRESET)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function rgba(h,a){return`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`}
 
-  <!-- Rodapé / Texto Secundário (Redes Sociais ou Info do Jogo) -->
-  <footer id="stageFooter" class="relative z-10 w-full pb-8 px-6 flex justify-center">
-    <div id="footerPill" class="px-6 py-2.5 rounded-full bg-black/45 border border-white/10 backdrop-blur-md text-zinc-300 text-xs sm:text-sm md:text-base font-medium tracking-wide flex items-center gap-3 shadow-lg">
-      <span class="w-2 h-2 rounded-full" style="background-color: var(--accent-color);"></span>
-      <span id="displayFooter" class="footer-text">Jogo de hoje: Gameplay Especial • Siga @seucanal nas redes sociais</span>
-    </div>
-  </footer>
+function apply(){
+ const r=document.documentElement.style;r.setProperty('--a',S.accent);r.setProperty('--g',rgba(S.accent,.5));
+ $('stage').className=S.theme;
+ $('bTxt').textContent=S.badge||'Ao vivo';
+ $('ti').textContent=S.title||'\u00a0';
+ $('st').textContent=S.sub;$('st').style.display=S.sub?'':'none';
+ $('ft').textContent=S.footer;$('foot').style.display=S.footer.trim()?'':'none';
+ $('tw').style.display=S.showTimer?'':'none';
+ document.body.classList.toggle('tr',!!S.tr);
+ $('bgc').style.background=`radial-gradient(circle at 50% 40%,${S.c1},${S.c2})`;
+ const img=S.bgData||S.bgUrl;
+ $('bgi').style.display=img?'block':'none';
+ if(img)$('bgi').style.backgroundImage='url('+JSON.stringify(img)+')';
+ $('grid').style.display=img?'none':'block';
+ $('dim').style.opacity=img?S.dim/100:0;
+ const cv=S.coverData||S.coverUrl,c=$('cover');
+ c.style.display=cv?'block':'none';
+ if(cv&&c.getAttribute('src')!==cv)c.src=cv;
+ c.style.width=S.cs+'px';
+ draw();
+}
 
-  <!-- =====================================================================
-       BOTÃO FLUTUANTE PARA ABRIR/FECHAR O PAINEL DE EDIÇÃO
-       ===================================================================== -->
-  <div id="floatingToggleContainer" class="fixed top-4 right-4 z-50 flex items-center gap-2">
-    <button id="togglePanelBtn" onclick="toggleEditorPanel()" title="Mostrar/Ocultar Painel de Edição (Tecla H)"
-      class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-white border border-white/15 shadow-2xl backdrop-blur-md text-sm font-medium transition-all cursor-pointer">
-      <i data-lucide="sliders-horizontal" class="w-4 h-4 text-purple-400"></i>
-      <span id="toggleBtnText">Ocultar Editor</span>
-    </button>
-  </div>
+/* temporizador */
+let run=false,endTs=0,remMs=0;
+const durMs=()=>((+S.min||0)*60+Math.min(59,+S.sec||0))*1000;
+function resetT(){run=false;remMs=durMs();draw()}
+function startT(){if(!run&&remMs>0){endTs=Date.now()+remMs;run=true}}
+function pauseT(){if(run){remMs=Math.max(0,endTs-Date.now());run=false}}
+function left(){
+ if(S.mode==='clock'){const p=(S.clock||'0:0').split(':').map(Number),d=new Date();d.setHours(p[0]||0,p[1]||0,0,0);return d-Date.now()}
+ return run?endTs-Date.now():remMs;
+}
+function draw(){
+ const s=Math.max(0,Math.ceil(left()/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60,p=n=>String(n).padStart(2,'0');
+ $('tm').textContent=(h?p(h)+':':'')+p(m)+':'+p(c);
+ const done=s<=0&&(S.mode==='clock'||run);
+ $('lbl').textContent=done?S.endText:S.label;
+ $('lbl').style.display=(done?S.endText:S.label)?'':'none';
+}
+setInterval(draw,250);
 
-  <!-- =====================================================================
-       PAINEL LATERAL DE PERSONALIZAÇÃO EM TEMPO REAL
-       ===================================================================== -->
-  <aside id="editorPanel" class="fixed top-16 right-4 bottom-4 w-[calc(100vw-2rem)] sm:w-96 bg-zinc-900/95 border border-white/15 rounded-2xl shadow-2xl backdrop-blur-xl z-40 flex flex-col overflow-hidden transition-all duration-300">
-    
-    <!-- Cabeçalho do Painel -->
-    <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-zinc-950/50">
-      <div>
-        <h2 class="text-sm font-bold text-white flex items-center gap-2">
-          <i data-lucide="tv" class="w-4 h-4 text-purple-400"></i>
-          Editor da Tela de Live
-        </h2>
-        <p class="text-xs text-zinc-400 mt-0.5">Edite ao vivo e baixe pronto para o OBS</p>
-      </div>
-      <span class="text-[10px] px-2 py-1 rounded-md bg-white/5 text-zinc-400 border border-white/10">Tecla H</span>
-    </div>
+/* painel */
+function sync(){document.querySelectorAll('[data-k]').forEach(e=>{const v=S[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v})}
+document.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('input',()=>{
+ const k=e.dataset.k;
+ S[k]=e.type==='checkbox'?e.checked:(e.type==='number'||e.type==='range')?+e.value:e.value;
+ if(k==='min'||k==='sec'||k==='mode')resetT();
+ apply();save();
+}));
+PALS.forEach(p=>{const b=document.createElement('button');b.textContent=p[0];b.style.background=`linear-gradient(135deg,${p[2]},${p[3]})`;b.style.borderColor=p[1];
+ b.onclick=()=>{S.accent=p[1];S.c1=p[2];S.c2=p[3];sync();apply();save()};$('pal').appendChild(b)});
+function preset(k){Object.assign(S,PR[k]);sync();resetT();apply();save()}
+function rm(w){if(w==='bg'){S.bgData='';S.bgUrl='';$('bgF').value=''}else{S.coverData='';S.coverUrl='';$('cvF').value=''}sync();apply();save()}
+function resetAll(){if(!confirm('Voltar tudo ao padrão?'))return;S=Object.assign({},DEF);sync();resetT();apply();save()}
+function shrink(f,max,cb){
+ const r=new FileReader();
+ r.onload=()=>{const i=new Image();i.onload=()=>{
+  const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');
+  c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  cb(f.type==='image/png'?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.85));
+ };i.src=r.result};
+ r.readAsDataURL(f);
+}
+function pick(id,key,max){$(id).onchange=e=>{const f=e.target.files[0];if(f)shrink(f,max,d=>{S[key]=d;apply();save()})}}
+pick('bgF','bgData',1920);pick('cvF','coverData',800);
+function togglePanel(){$('panel').classList.toggle('off')}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key.toLowerCase()==='h')togglePanel()});
 
-    <!-- Corpo Rolável com os Controles -->
-    <div class="p-5 overflow-y-auto space-y-5 flex-1 text-sm">
+/* exportação: o arquivo baixado é este mesmo layout, com as configurações embutidas e o editor oculto */
+function exp(){
+ const cfg=JSON.stringify(S).replace(/</g,'\\u003c');
+ const html=SRC.replace('let PRESET'+'=null;',()=>'let PRESET='+cfg+';');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+ a.download='tela_espera_obs.html';document.body.appendChild(a);a.click();a.remove();
+ $('msg').textContent='Baixado! No OBS, adicione como Fonte de Navegador (arquivo local).';
+ setTimeout(()=>$('msg').textContent='',6000);
+}
 
-      <!-- Presets Rápidos de Texto -->
-      <div>
-        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Modelos Prontos (Presets)</label>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="applyPreset('inicio')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-left border border-white/5 transition cursor-pointer">
-            🎬 Já vai começar
-          </button>
-          <button onclick="applyPreset('gamer')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-left border border-white/5 transition cursor-pointer">
-            🎮 Carregando Jogo
-          </button>
-          <button onclick="applyPreset('pausa')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-left border border-white/5 transition cursor-pointer">
-            ☕ Volto Já (Pausa)
-          </button>
-          <button onclick="applyPreset('fim')" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-left border border-white/5 transition cursor-pointer">
-            🏁 Live Encerrada
-          </button>
-        </div>
-      </div>
-
-      <!-- Textos Editáveis -->
-      <div class="space-y-3">
-        <div>
-          <label for="inputBadge" class="block text-xs font-semibold text-zinc-300 mb-1">Etiqueta Superior</label>
-          <input id="inputBadge" type="text" value="TRANSMISSÃO AO VIVO" oninput="updateTexts()"
-            class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-white text-sm focus:outline-none focus:border-purple-500" />
-        </div>
-
-        <div>
-          <label for="inputTitle" class="block text-xs font-semibold text-zinc-300 mb-1">Título Principal</label>
-          <input id="inputTitle" type="text" value="A LIVE JÁ VAI COMEÇAR" oninput="updateTexts()"
-            class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-white text-sm focus:outline-none focus:border-purple-500" />
-        </div>
-
-        <div>
-          <label for="inputSubtitle" class="block text-xs font-semibold text-zinc-300 mb-1">Subtítulo</label>
-          <textarea id="inputSubtitle" rows="2" oninput="updateTexts()"
-            class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-white text-sm focus:outline-none focus:border-purple-500 resize-none">Ajeita o fone, pega um café e aproveita a gameplay. Começamos em instantes!</textarea>
-        </div>
-
-        <div>
-          <label for="inputFooter" class="block text-xs font-semibold text-zinc-300 mb-1">Texto do Rodapé / Redes Sociais</label>
-          <input id="inputFooter" type="text" value="Jogo de hoje: Gameplay Especial • Siga @seucanal nas redes sociais" oninput="updateTexts()"
-            class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-white text-sm focus:outline-none focus:border-purple-500" />
-        </div>
-      </div>
-
-      <!-- Controles do Temporizador -->
-      <div class="p-3.5 rounded-xl bg-zinc-950/80 border border-white/10 space-y-3">
-        <div class="flex items-center justify-between">
-          <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Temporizador Regressivo</label>
-          <label class="inline-flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
-            <input id="toggleTimerVisible" type="checkbox" checked onchange="toggleTimerDisplay()" class="rounded accent-purple-500" />
-            Exibir
-          </label>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <div class="flex-1">
-            <span class="text-[11px] text-zinc-400 block mb-1">Minutos</span>
-            <input id="inputMinutes" type="number" min="0" max="180" value="5" onchange="resetTimer()"
-              class="w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-white text-center font-semibold" />
-          </div>
-          <div class="flex-1">
-            <span class="text-[11px] text-zinc-400 block mb-1">Segundos</span>
-            <input id="inputSeconds" type="number" min="0" max="59" value="0" onchange="resetTimer()"
-              class="w-full px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 text-white text-center font-semibold" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button onclick="startTimer()" class="py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer">
-            <i data-lucide="play" class="w-3.5 h-3.5"></i> Iniciar
-          </button>
-          <button onclick="pauseTimer()" class="py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer">
-            <i data-lucide="pause" class="w-3.5 h-3.5"></i> Pausar
-          </button>
-          <button onclick="resetTimer()" class="py-2 rounded-lg bg-zinc-700 hover:bg-zinc-600 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Zerar
-          </button>
-        </div>
-      </div>
-
-      <!-- Estilo Visual e Cores -->
-      <div class="space-y-3">
-        <div>
-          <label for="selectTheme" class="block text-xs font-semibold text-zinc-300 mb-1">Estilo Visual (Tema)</label>
-          <select id="selectTheme" onchange="changeTheme()"
-            class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-white text-sm focus:outline-none focus:border-purple-500">
-            <option value="theme-gamer">Gamer Dark (Moderno & Neon)</option>
-            <option value="theme-retro">Retrô / Nostalgia (Pixel & Arcade)</option>
-            <option value="theme-minimal">Minimalista / No Commentary</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Cor de Destaque (Neon)</label>
-          <div class="flex items-center gap-2">
-            <input id="inputColor" type="color" value="#a855f7" oninput="changeAccentColor(this.value)"
-              class="w-10 h-9 rounded-lg bg-transparent border-0 cursor-pointer" />
-            <div class="flex gap-1.5 flex-wrap">
-              <button onclick="setColorPreset('#a855f7')" class="w-7 h-7 rounded-full bg-purple-500 border-2 border-white/20 cursor-pointer" title="Roxo Neon"></button>
-              <button onclick="setColorPreset('#06b6d4')" class="w-7 h-7 rounded-full bg-cyan-500 border-2 border-white/20 cursor-pointer" title="Ciano"></button>
-              <button onclick="setColorPreset('#10b981')" class="w-7 h-7 rounded-full bg-emerald-500 border-2 border-white/20 cursor-pointer" title="Verde Gamer"></button>
-              <button onclick="setColorPreset('#f43f5e')" class="w-7 h-7 rounded-full bg-rose-500 border-2 border-white/20 cursor-pointer" title="Vermelho Live"></button>
-              <button onclick="setColorPreset('#f59e0b')" class="w-7 h-7 rounded-full bg-amber-500 border-2 border-white/20 cursor-pointer" title="Laranja Retrô"></button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Opção de Fundo Transparente para OBS -->
-        <div class="p-3 rounded-xl bg-zinc-950/80 border border-white/10 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-semibold text-white block">Fundo Transparente (OBS)</span>
-            <span class="text-[11px] text-zinc-400">Ideal para sobrepor sua gameplay</span>
-          </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input id="toggleTransparent" type="checkbox" onchange="toggleBackgroundMode()" class="sr-only peer">
-            <div class="w-10 h-5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
-          </label>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Rodapé do Painel: Exportar para OBS -->
-    <div class="p-4 border-t border-white/10 bg-zinc-950/70 space-y-2">
-      <button onclick="exportCleanHTML()" class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
-        <i data-lucide="download" class="w-4 h-4"></i>
-        Baixar HTML Pronto para OBS
-      </button>
-      <p id="statusMsg" class="text-[11px] text-center text-emerald-400 hidden"></p>
-    </div>
-
-  </aside>
-
-  <!-- =====================================================================
-       SCRIPT DE INTERATIVIDADE, TEMPORIZADOR E EXPORTAÇÃO
-       ===================================================================== -->
-  <script>
-    // Inicializa ícones Lucide
-    lucide.createIcons();
-
-    // Estado da aplicação
-    let totalSeconds = 300; // 5 minutos padrão
-    let timerInterval = null;
-    let isPanelOpen = true;
-
-    // Atualiza textos em tempo real
-    function updateTexts() {
-      const badge = document.getElementById('inputBadge').value;
-      const title = document.getElementById('inputTitle').value;
-      const subtitle = document.getElementById('inputSubtitle').value;
-      const footer = document.getElementById('inputFooter').value;
-
-      document.getElementById('displayBadge').textContent = badge || 'AO VIVO';
-      document.getElementById('displayTitle').textContent = title || ' ';
-      document.getElementById('displaySubtitle').textContent = subtitle;
-      
-      const footerEl = document.getElementById('stageFooter');
-      if (footer.trim() === '') {
-        footerEl.classList.add('hidden');
-      } else {
-        footerEl.classList.remove('hidden');
-        document.getElementById('displayFooter').textContent = footer;
-      }
-    }
-
-    // Aplica presets rápidos
-    function applyPreset(type) {
-      const presets = {
-        inicio: {
-          badge: 'TRANSMISSÃO AO VIVO',
-          title: 'A LIVE JÁ VAI COMEÇAR',
-          subtitle: 'Ajeita o fone, pega um café e aproveita a gameplay. Começamos em instantes!',
-          showTimer: true
-        },
-        gamer: {
-          badge: 'PREPARANDO LOBBY',
-          title: 'CARREGANDO A GAMEPLAY...',
-          subtitle: 'Ajustando os controles e preparando a tela. O jogo começa já!',
-          showTimer: true
-        },
-        pausa: {
-          badge: 'INTERVALO RÁPIDO',
-          title: 'VOLTO JÁ!',
-          subtitle: 'Fui ali pegar uma água e esticar as pernas. Não sai daí, continuamos em instantes!',
-          showTimer: true
-        },
-        fim: {
-          badge: 'TRANSMISSÃO FINALIZADA',
-          title: 'OBRIGADO POR ASSISTIR!',
-          subtitle: 'Valeu demais pela companhia na live de hoje. Nos vemos na próxima transmissão!',
-          showTimer: false
-        }
-      };
-
-      const selected = presets[type];
-      if (!selected) return;
-
-      document.getElementById('inputBadge').value = selected.badge;
-      document.getElementById('inputTitle').value = selected.title;
-      document.getElementById('inputSubtitle').value = selected.subtitle;
-      document.getElementById('toggleTimerVisible').checked = selected.showTimer;
-
-      updateTexts();
-      toggleTimerDisplay();
-    }
-
-    // Formata e exibe o relógio
-    function renderTimer() {
-      const mins = Math.floor(totalSeconds / 60);
-      const secs = totalSeconds % 60;
-      const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      document.getElementById('displayTimer').textContent = formatted;
-    }
-
-    function startTimer() {
-      if (timerInterval) return;
-      timerInterval = setInterval(() => {
-        if (totalSeconds > 0) {
-          totalSeconds--;
-          renderTimer();
-        } else {
-          pauseTimer();
-        }
-      }, 1000);
-    }
-
-    function pauseTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
-
-    function resetTimer() {
-      pauseTimer();
-      const mins = Math.max(0, parseInt(document.getElementById('inputMinutes').value) || 0);
-      const secs = Math.max(0, Math.min(59, parseInt(document.getElementById('inputSeconds').value) || 0));
-      totalSeconds = (mins * 60) + secs;
-      renderTimer();
-    }
-
-    function toggleTimerDisplay() {
-      const isVisible = document.getElementById('toggleTimerVisible').checked;
-      const wrapper = document.getElementById('timerWrapper');
-      if (isVisible) {
-        wrapper.classList.remove('hidden');
-      } else {
-        wrapper.classList.add('hidden');
-      }
-    }
-
-    // Muda o tema visual
-    function changeTheme() {
-      const theme = document.getElementById('selectTheme').value;
-      const stage = document.getElementById('stage');
-      stage.classList.remove('theme-gamer', 'theme-retro', 'theme-minimal');
-      stage.classList.add(theme);
-    }
-
-    // Muda a cor de destaque
-    function hexToRgba(hex, alpha) {
-      const r = parseInt(hex.slice(1, 3), 16);
-      const g = parseInt(hex.slice(3, 5), 16);
-      const b = parseInt(hex.slice(5, 7), 16);
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
-
-    function changeAccentColor(hex) {
-      document.documentElement.style.setProperty('--accent-color', hex);
-      document.documentElement.style.setProperty('--accent-glow', hexToRgba(hex, 0.5));
-      document.getElementById('ambientOrb').style.backgroundColor = hex;
-      document.querySelector('#footerPill span').style.backgroundColor = hex;
-    }
-
-    function setColorPreset(hex) {
-      document.getElementById('inputColor').value = hex;
-      changeAccentColor(hex);
-    }
-
-    // Alterna entre fundo escuro animado e fundo transparente (Chroma/Alpha OBS)
-    function toggleBackgroundMode() {
-      const isTransparent = document.getElementById('toggleTransparent').checked;
-      const body = document.body;
-      const bgLayers = document.getElementById('bgLayers');
-
-      if (isTransparent) {
-        body.classList.remove('bg-animated-dark');
-        bgLayers.classList.add('opacity-0');
-        if (isPanelOpen) {
-          body.classList.add('transparent-preview-hint');
-          body.classList.remove('true-transparent');
-        } else {
-          body.classList.remove('transparent-preview-hint');
-          body.classList.add('true-transparent');
-        }
-      } else {
-        body.classList.add('bg-animated-dark');
-        body.classList.remove('transparent-preview-hint', 'true-transparent');
-        bgLayers.classList.remove('opacity-0');
-      }
-    }
-
-    // Mostra ou oculta o painel de edição (para preview limpo ou captura de janela)
-    function toggleEditorPanel() {
-      isPanelOpen = !isPanelOpen;
-      const panel = document.getElementById('editorPanel');
-      const btnText = document.getElementById('toggleBtnText');
-      const toggleContainer = document.getElementById('floatingToggleContainer');
-
-      if (isPanelOpen) {
-        panel.classList.remove('translate-x-[120%]', 'opacity-0', 'pointer-events-none');
-        btnText.textContent = 'Ocultar Editor';
-        toggleContainer.classList.remove('opacity-30', 'hover:opacity-100');
-      } else {
-        panel.classList.add('translate-x-[120%]', 'opacity-0', 'pointer-events-none');
-        btnText.textContent = 'Editar';
-        toggleContainer.classList.add('opacity-30', 'hover:opacity-100');
-      }
-      toggleBackgroundMode();
-    }
-
-    // Atalho de teclado "H" para ocultar/mostrar painel rapidamente
-    document.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      if (e.key.toLowerCase() === 'h') {
-        toggleEditorPanel();
-      }
-    });
-
-    // Gera e baixa um arquivo HTML limpo (sem painel de edição) pronto para Fonte de Navegador no OBS
-    function exportCleanHTML() {
-      const badge = document.getElementById('inputBadge').value;
-      const title = document.getElementById('inputTitle').value;
-      const subtitle = document.getElementById('inputSubtitle').value;
-      const footer = document.getElementById('inputFooter').value;
-      const theme = document.getElementById('selectTheme').value;
-      const accent = document.getElementById('inputColor').value;
-      const glow = hexToRgba(accent, 0.5);
-      const isTransparent = document.getElementById('toggleTransparent').checked;
-      const showTimer = document.getElementById('toggleTimerVisible').checked;
-      const mins = Math.max(0, parseInt(document.getElementById('inputMinutes').value) || 0);
-      const secs = Math.max(0, Math.min(59, parseInt(document.getElementById('inputSeconds').value) || 0));
-      const startTotalSeconds = (mins * 60) + secs;
-
-      const cleanHTML = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OBS Overlay - ${title}</title>
-  <script src="https://cdn.tailwindcss.com"><\/script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Montserrat:wght@700;900&family=Press+Start+2P&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
-  <style>
-    :root { --accent-color: ${accent}; --accent-glow: ${glow}; }
-    body { margin: 0; padding: 0; overflow: hidden; font-family: 'Inter', sans-serif; background: ${isTransparent ? 'transparent' : 'radial-gradient(circle at 50% 50%, #18181b 0%, #09090b 100%)'}; }
-    .bg-grid-pattern { background-image: linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px); background-size: 48px 48px; animation: panGrid 25s linear infinite; }
-    @keyframes panGrid { 0% { background-position: 0 0; } 100% { background-position: 48px 48px; } }
-    .theme-gamer .main-title { font-family: 'Montserrat', sans-serif; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 0 28px var(--accent-glow); }
-    .theme-gamer .timer-box { font-family: 'Rajdhani', sans-serif; font-weight: 700; border: 2px solid var(--accent-color); box-shadow: 0 0 25px var(--accent-glow), inset 0 0 15px var(--accent-glow); background: rgba(15, 15, 20, 0.75); backdrop-filter: blur(8px); }
-    .theme-retro .main-title { font-family: 'Press Start 2P', monospace; line-height: 1.4; text-shadow: 4px 4px 0px #000, 0 0 20px var(--accent-glow); }
-    .theme-retro .subtitle-text, .theme-retro .footer-text { font-family: 'Rajdhani', sans-serif; letter-spacing: 0.08em; }
-    .theme-retro .timer-box { font-family: 'Press Start 2P', monospace; border: 4px solid var(--accent-color); box-shadow: 6px 6px 0px #000; background: rgba(10, 10, 14, 0.85); border-radius: 4px !important; }
-    .theme-minimal .main-title { font-family: 'Inter', sans-serif; font-weight: 800; letter-spacing: -0.02em; }
-    .theme-minimal .timer-box { font-family: 'Inter', sans-serif; font-weight: 600; border: 1px solid rgba(255, 255, 255, 0.15); border-left: 4px solid var(--accent-color); background: rgba(18, 18, 22, 0.65); backdrop-filter: blur(10px); }
-    @keyframes pulseGlow { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.65; transform: scale(0.96); } }
-    .live-dot { background-color: var(--accent-color); box-shadow: 0 0 12px var(--accent-color); animation: pulseGlow 2s infinite ease-in-out; }
-    @keyframes floatSlow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
-    .animate-float { animation: floatSlow 5s ease-in-out infinite; }
-  </style>
-</head>
-<body class="text-white min-h-screen flex flex-col justify-between relative select-none">
-  ${isTransparent ? '' : `<div class="fixed inset-0 pointer-events-none z-0"><div class="absolute inset-0 bg-grid-pattern"></div><div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full blur-[140px] opacity-25" style="background-color: ${accent};"></div></div>`}
-  <main class="${theme} relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-10 text-center w-full max-w-5xl mx-auto">
-    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-black/50 border border-white/10 backdrop-blur-md mb-6 shadow-lg">
-      <span class="w-2.5 h-2.5 rounded-full live-dot"></span>
-      <span class="text-xs sm:text-sm font-semibold tracking-widest uppercase text-zinc-200">${badge}</span>
-    </div>
-    <h1 class="main-title text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-white mb-4 break-words max-w-4xl">${title}</h1>
-    <p class="subtitle-text text-base sm:text-xl md:text-2xl text-zinc-300 max-w-2xl mb-10 font-normal leading-relaxed">${subtitle}</p>
-    ${showTimer ? `<div class="animate-float mb-8"><div class="timer-box px-8 py-5 sm:px-12 sm:py-6 rounded-2xl inline-flex flex-col items-center"><span class="text-[11px] uppercase tracking-[0.25em] text-zinc-400 mb-1 font-sans font-semibold">Começando em</span><div id="timer" class="text-4xl sm:text-6xl md:text-7xl text-white tracking-wider tabular-nums">${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}</div></div></div>` : ''}
-  </main>
-  ${footer.trim() ? `<footer class="relative z-10 w-full pb-8 px-6 flex justify-center"><div class="px-6 py-2.5 rounded-full bg-black/45 border border-white/10 backdrop-blur-md text-zinc-300 text-xs sm:text-sm md:text-base font-medium tracking-wide flex items-center gap-3 shadow-lg"><span class="w-2 h-2 rounded-full" style="background-color: ${accent};"></span><span class="footer-text">${footer}</span></div></footer>` : ''}
-  <script>
-    let t = ${startTotalSeconds};
-    const el = document.getElementById('timer');
-    if (el) {
-      setInterval(() => {
-        if (t > 0) {
-          t--;
-          el.textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
-        }
-      }, 1000);
-    }
-  <\/script>
-</body>
-</html>`;
-
-      const blob = new Blob([cleanHTML], { type: 'text/html;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'tela_espera_obs.html';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      const status = document.getElementById('statusMsg');
-      status.textContent = 'Arquivo "tela_espera_obs.html" baixado! Adicione como Fonte de Navegador no OBS.';
-      status.classList.remove('hidden');
-      setTimeout(() => status.classList.add('hidden'), 6000);
-    }
-
-    // Inicializa estado padrão
-    resetTimer();
-  </script>
+/* início */
+if(PRESET){
+ document.body.classList.add('obs');
+ $('panel').classList.add('off');
+ addEventListener('obsSourceActiveChanged',e=>{if(e.detail&&e.detail.active){resetT();if(S.mode==='dur')startT()}});
+}
+sync();resetT();apply();
+if(PRESET&&S.mode==='dur')startT();
+</script>
 </body>
 </html>
