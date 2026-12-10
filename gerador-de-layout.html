@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de layout de cena para live</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--a:#a855f7;--g:rgba(168,85,247,.5)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{overflow:hidden;font-family:Inter,sans-serif;color:#fff;background:#0b0b0e}
+body.obs{background:transparent}
+#scaler{position:fixed;width:1920px;height:1080px;transform-origin:center}
+#canvas{position:relative;width:1920px;height:1080px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 20px 60px rgba(0,0,0,.6)}
+body:not(.obs) #canvas{background:#121214 repeating-conic-gradient(#1c1c21 0 25%,transparent 0 50%) 0 0/48px 48px}
+body.obs #canvas{box-shadow:none}
+#bgw,#bgw>div{position:absolute;inset:0;pointer-events:none}
+body.tr #bgw{display:none}
+#bgi{background-size:cover;background-position:center;display:none}
+#dim{background:#000;opacity:0}
+#grid{background-image:linear-gradient(to right,rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.05) 1px,transparent 1px);background-size:48px 48px}
+.box{position:absolute;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:rgba(255,255,255,.8);font-weight:600;touch-action:none;cursor:move;background:rgba(255,255,255,.06)}
+.box b{font-size:48px;font-weight:400}.box span{font-size:26px}
+.obs .box{background:transparent;cursor:default}
+.obs .box b,.obs .box span,.obs .hd{display:none}
+.frame-solid{border:var(--bw) solid var(--a);border-radius:var(--br)}
+.frame-neon{border:var(--bw) solid var(--a);border-radius:var(--br);box-shadow:0 0 var(--gl) var(--a),inset 0 0 calc(var(--gl) * .6) var(--g)}
+.frame-retro{border:var(--bw) solid var(--a);border-radius:4px;box-shadow:8px 8px 0 #000}
+.frame-min{border:0;border-left:var(--bw) solid var(--a);border-radius:var(--br)}
+.frame-none{border:0;border-radius:var(--br)}
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes spin{to{--ang:360deg}}
+@keyframes pulse{50%{box-shadow:0 0 calc(var(--gl) * 2.4) var(--a),inset 0 0 calc(var(--gl) * 1.2) var(--g)}}
+.an-pulse{animation:pulse var(--sp) ease-in-out infinite}
+.an-run,.an-rainbow{border-color:rgba(255,255,255,.14)}
+.an-run::after,.an-rainbow::after{content:'';position:absolute;inset:calc(var(--bw) * -1);border-radius:inherit;padding:var(--bw);pointer-events:none;animation:spin var(--sp) linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.an-run::after{background:conic-gradient(from var(--ang),transparent 0 55%,var(--a) 85%,#fff 100%)}
+.an-rainbow::after{background:conic-gradient(from var(--ang),#f43f5e,#f59e0b,#10b981,#06b6d4,#a855f7,#f43f5e)}
+.sel{outline:2px dashed #fff;outline-offset:4px;z-index:5}
+.hd{position:absolute;right:-12px;bottom:-12px;width:26px;height:26px;border-radius:7px;background:#fff;border:4px solid #18181b;cursor:nwse-resize;display:none}
+.sel .hd{display:block}
+#bar{position:absolute;left:0;right:0;bottom:0;height:56px;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);border-top:3px solid var(--a);font-size:26px;font-weight:600}
+#tg{position:fixed;top:14px;right:16px;z-index:21;padding:9px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(24,24,27,.92);color:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
+#panel{position:fixed;top:58px;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));background:rgba(24,24,27,.97);border:1px solid rgba(255,255,255,.15);border-radius:16px;z-index:20;display:flex;flex-direction:column;overflow:hidden;font-size:13px}
+body.panelOff #panel{display:none}
+.obs #panel,.obs #tg{display:none!important}
+#pb{padding:6px 16px 16px;overflow-y:auto;flex:1}
+#pf{padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);background:rgba(9,9,11,.7)}
+#panel h3{font-size:13px;margin:18px 0 2px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+#panel h3:first-child{border:0;padding-top:8px;margin-top:6px}
+#panel label{display:block;font-size:12px;color:#a1a1aa;margin:9px 0 4px}
+#panel input[type=text],#panel input[type=number],#panel select{width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#09090b;color:#fff;font:inherit}
+#panel input[type=color]{width:44px;height:32px;border:0;background:none;padding:0;cursor:pointer}
+#panel input[type=range]{width:100%;accent-color:var(--a)}
+#panel input[type=file]{font-size:12px;color:#a1a1aa;width:100%}
+#panel :focus-visible,#tg:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1;min-width:0}
+.chk{display:flex!important;align-items:center;gap:8px;color:#e4e4e7!important}
+.bt{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#27272a;color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;text-align:left}
+.bt:hover{background:#3f3f46}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bt.on{background:var(--a);border-color:transparent;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#pal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pal button{padding:8px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.12);color:#fff;font:600 11px Inter,sans-serif;cursor:pointer}
+.go{width:100%;padding:11px;border-radius:12px;border:0;background:var(--a);color:#fff;font:700 13px Inter,sans-serif;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#msg{margin:8px 0 0;font-size:12px;color:#6ee7b7;text-align:center;min-height:16px}
+.sm{font-size:11px;color:#71717a;margin:4px 0 0;line-height:1.4}
+</style>
+</head>
+<body>
+<div id="scaler"><div id="canvas">
+ <div id="bgw"><div id="bgc"></div><div id="bgi"></div><div id="grid"></div><div id="dim"></div></div>
+ <div class="box" id="game"><b>🎮</b><span>Jogo</span><i class="hd"></i></div>
+ <div class="box" id="chat"><b>💬</b><span>Chat</span><i class="hd"></i></div>
+ <div class="box" id="cam"><b>📷</b><span>Webcam</span><i class="hd"></i></div>
+ <div id="bar"></div>
+</div></div>
+
+<button id="tg" onclick="togglePanel()" title="Mostrar ou ocultar o editor (tecla H)">Editor (H)</button>
+<aside id="panel">
+ <div id="pb">
+  <h3>O que aparece na tela</h3>
+  <div class="g2" id="combos" style="margin-top:8px">
+   <button class="bt" data-c="game" onclick="combo('game')">Só jogo</button>
+   <button class="bt" data-c="chat" onclick="combo('chat')">Só chat</button>
+   <button class="bt" data-c="game,chat" onclick="combo('game,chat')">Jogo e chat</button>
+   <button class="bt" data-c="game,cam" onclick="combo('game,cam')">Jogo e webcam</button>
+   <button class="bt" data-c="chat,cam" onclick="combo('chat,cam')">Chat e webcam</button>
+   <button class="bt" data-c="game,chat,cam" onclick="combo('game,chat,cam')">Todos</button>
+  </div>
+  <p class="sm">As caixas desligadas somem da tela e o fundo preenche o espaço delas.</p>
+
+  <h3>Modelos de layout</h3>
+  <div class="g2" style="margin-top:8px">
+   <button class="bt" onclick="tpl('classic')">Clássico (cam e chat ao lado)</button>
+   <button class="bt" onclick="tpl('corner')">Cam no canto do jogo</button>
+   <button class="bt" onclick="tpl('side')">Chat grande na lateral</button>
+   <button class="bt" onclick="tpl('square')">Cam quadrada em cima</button>
+  </div>
+  <p class="sm">Arraste as caixas na tela para mover e use o quadradinho branco no canto para redimensionar.</p>
+
+  <h3>Caixa selecionada</h3>
+  <select id="selBox"><option value="game">Jogo</option><option value="chat">Chat</option><option value="cam">Webcam</option></select>
+  <label class="chk"><input type="checkbox" data-b="on"> Mostrar esta caixa</label>
+  <div class="row"><div><label>X</label><input type="number" data-b="x"></div><div><label>Y</label><input type="number" data-b="y"></div></div>
+  <div class="row"><div><label>Largura</label><input type="number" data-b="w"></div><div><label>Altura</label><input type="number" data-b="h"></div></div>
+  <label class="chk"><input type="checkbox" data-k="snap"> Encaixar na grade de 10 px</label>
+
+  <h3>Moldura</h3>
+  <label>Estilo</label>
+  <select data-k="frame"><option value="frame-neon">Neon brilhante</option><option value="frame-solid">Sólida</option><option value="frame-retro">Retrô com sombra</option><option value="frame-min">Minimalista</option><option value="frame-none">Sem moldura</option></select>
+  <label>Espessura</label><input type="range" min="0" max="16" data-k="bw">
+  <label>Cantos arredondados</label><input type="range" min="0" max="60" data-k="br">
+  <label>Brilho</label><input type="range" min="0" max="80" data-k="gl">
+  <label>Animação da borda</label>
+  <select data-k="an"><option value="run">Luz percorrendo a moldura</option><option value="rainbow">Degradê arco-íris girando</option><option value="pulse">Brilho pulsando</option><option value="none">Sem animação</option></select>
+  <label>Segundos por volta (menor = mais rápido)</label><input type="range" min="1" max="12" data-k="sp">
+
+  <h3>Cores</h3>
+  <label>Temas coloridos</label><div id="pal"></div>
+  <div class="row" style="margin-top:6px">
+   <div><label>Destaque</label><input type="color" data-k="accent"></div>
+   <div><label>Fundo (centro)</label><input type="color" data-k="c1"></div>
+   <div><label>Fundo (borda)</label><input type="color" data-k="c2"></div>
+  </div>
+
+  <h3>Fundo</h3>
+  <label class="chk"><input type="checkbox" data-k="tr"> Sem fundo (só molduras e faixa)</label>
+  <label>Foto de fundo do computador</label><input type="file" id="bgF" accept="image/*">
+  <label>Ou link de uma imagem</label><input type="text" data-k="bgUrl" placeholder="https://...">
+  <label>Escurecer a foto</label><input type="range" min="0" max="90" data-k="dim">
+  <button class="bt" style="margin-top:8px" onclick="rmBg()">Remover foto de fundo</button>
+
+  <h3>Faixa inferior</h3>
+  <label class="chk"><input type="checkbox" data-k="bar"> Mostrar faixa com texto</label>
+  <input type="text" data-k="barText" style="margin-top:6px">
+  <p class="sm">A faixa ocupa os 56 px de baixo. Deixe as caixas acima dela.</p>
+
+  <button class="bt" style="margin-top:18px" onclick="resetAll()">Restaurar tudo ao padrão</button>
+ </div>
+ <div id="pf">
+  <button class="go" onclick="exp()">Baixar HTML pronto para o OBS</button>
+  <p id="msg"></p>
+ </div>
+</aside>
+
+<script>
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+let PRESET=null;
+const $=id=>document.getElementById(id),KEY='layoutCenaV1',KS=['game','chat','cam'];
+const TP={
+ classic:{game:[40,40,1400,788,1],chat:[1480,305,400,705,1],cam:[1480,40,400,225,1]},
+ corner:{game:[40,40,1840,960,1],chat:[1480,305,400,705,0],cam:[1500,720,340,191,1]},
+ side:{game:[40,40,1400,788,1],chat:[1480,40,400,970,1],cam:[40,848,360,162,1]},
+ square:{game:[40,40,1440,810,1],chat:[1520,440,360,570,1],cam:[1520,40,360,360,1]}
+};
+function mk(n){const o={};KS.forEach(k=>{const a=TP[n][k];o[k]={x:a[0],y:a[1],w:a[2],h:a[3],on:!!a[4]}});return o}
+const DEF={boxes:mk('classic'),frame:'frame-neon',bw:4,br:18,gl:30,an:'run',sp:4,accent:'#a855f7',c1:'#1e1033',c2:'#09090b',bgUrl:'',bgData:'',dim:40,tr:false,snap:true,bar:false,barText:'Siga @seucanal nas redes sociais'};
+const PALS=[['Roxo neon','#a855f7','#1e1033','#09090b'],['Oceano','#06b6d4','#062a3a','#020617'],['Floresta','#10b981','#052e22','#030a07'],['Pôr do sol','#fb923c','#4a1d2f','#1a0a1f'],['Rosa choque','#ec4899','#3b0a2a','#12040d'],['Fogo','#ef4444','#450a0a','#0c0404'],['Ouro','#facc15','#3a2e05','#0b0a02'],['Gelo','#7dd3fc','#0c2a44','#050a14'],['Cyberpunk','#f0abfc','#2e1065','#0a1a3a']];
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+let S=Object.assign({},DEF,PRESET||load()),sel='game',K=1,lastImg='';
+function save(){if(PRESET)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function rgba(h,a){return`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`}
+function rr(b,r){r=Math.min(r,b.w/2,b.h/2);const x=b.x,y=b.y,w=b.w,h=b.h;
+ return`M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w} ${y+r}V${y+h-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+h}H${x+r}A${r} ${r} 0 0 1 ${x} ${y+h-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`}
+
+function fit(){
+ const pw=(PRESET||document.body.classList.contains('panelOff'))?0:400,aw=innerWidth-pw,ah=innerHeight;
+ K=Math.min(aw/1920,ah/1080);
+ const s=$('scaler').style;s.left=(aw/2-960)+'px';s.top=(ah/2-540)+'px';s.transform=`scale(${K})`;
+}
+addEventListener('resize',fit);
+
+function layout(){
+ let d='M0 0H1920V1080H0Z',any=false;
+ KS.forEach(k=>{
+  const b=S.boxes[k],el=$(k);
+  el.style.display=b.on?'flex':'none';
+  el.style.left=b.x+'px';el.style.top=b.y+'px';el.style.width=b.w+'px';el.style.height=b.h+'px';
+  el.className='box '+S.frame+' an-'+S.an+(k===sel&&!PRESET?' sel':'');
+  if(b.on){any=true;d+=rr(b,S.frame==='frame-retro'?4:S.br)}
+ });
+ $('bgw').style.clipPath=any?`path(evenodd,"${d}")`:'none';
+ document.querySelectorAll('[data-b]').forEach(e=>{
+  if(document.activeElement===e)return;
+  const b=S.boxes[sel];
+  if(e.type==='checkbox')e.checked=b.on;else e.value=b[e.dataset.b];
+ });
+ $('selBox').value=sel;
+ markCombo();
+}
+function apply(){
+ const r=document.documentElement.style;r.setProperty('--a',S.accent);r.setProperty('--g',rgba(S.accent,.5));
+ const c=$('canvas').style;c.setProperty('--bw',S.bw+'px');c.setProperty('--br',S.br+'px');c.setProperty('--gl',S.gl+'px');c.setProperty('--sp',S.sp+'s');
+ document.body.classList.toggle('tr',!!S.tr);
+ $('bgc').style.background=`radial-gradient(circle at 50% 40%,${S.c1},${S.c2})`;
+ const img=S.bgData||S.bgUrl;
+ $('bgi').style.display=img?'block':'none';
+ if(img&&img!==lastImg){lastImg=img;$('bgi').style.backgroundImage='url('+JSON.stringify(img)+')'}
+ $('grid').style.display=img?'none':'block';
+ $('dim').style.opacity=img?S.dim/100:0;
+ $('bar').style.display=S.bar?'flex':'none';$('bar').textContent=S.barText;
+ layout();
+}
+
+/* painel */
+function syncK(){document.querySelectorAll('[data-k]').forEach(e=>{const v=S[e.dataset.k];if(e.type==='checkbox')e.checked=!!v;else e.value=v})}
+document.querySelectorAll('[data-k]').forEach(e=>e.addEventListener('input',()=>{
+ S[e.dataset.k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;apply();save();
+}));
+document.querySelectorAll('[data-b]').forEach(e=>e.addEventListener('input',()=>{
+ const b=S.boxes[sel],p=e.dataset.b;
+ b[p]=e.type==='checkbox'?e.checked:Math.max(0,Math.round(+e.value||0));layout();save();
+}));
+$('selBox').onchange=e=>{sel=e.target.value;layout()};
+PALS.forEach(p=>{const b=document.createElement('button');b.textContent=p[0];b.style.background=`linear-gradient(135deg,${p[2]},${p[3]})`;b.style.borderColor=p[1];
+ b.onclick=()=>{S.accent=p[1];S.c1=p[2];S.c2=p[3];syncK();apply();save()};$('pal').appendChild(b)});
+function tpl(n){S.boxes=mk(n);apply();save()}
+const CB={
+ 'game':{game:[40,40,1840,1000]},
+ 'chat':{chat:[40,40,1840,1000]},
+ 'game,chat':{game:[40,40,1400,1000],chat:[1480,40,400,1000]},
+ 'game,cam':{game:[40,40,1400,788],cam:[1480,40,400,225]},
+ 'chat,cam':{chat:[1480,305,400,705],cam:[1480,40,400,225]}
+};
+function combo(c){
+ if(c==='game,chat,cam'){const o=mk('classic');KS.forEach(k=>S.boxes[k]=o[k])}
+ else{const m=CB[c];KS.forEach(k=>{const b=S.boxes[k];b.on=!!m[k];if(m[k]){b.x=m[k][0];b.y=m[k][1];b.w=m[k][2];b.h=m[k][3]}})}
+ if(!S.boxes[sel]||!S.boxes[sel].on)sel=KS.find(k=>S.boxes[k].on)||'game';
+ apply();save();
+}
+function markCombo(){
+ const cur=KS.filter(k=>S.boxes[k].on).join(',');
+ document.querySelectorAll('#combos .bt').forEach(b=>b.classList.toggle('on',b.dataset.c===cur));
+}
+function rmBg(){S.bgData='';S.bgUrl='';$('bgF').value='';lastImg='';syncK();apply();save()}
+function resetAll(){if(!confirm('Voltar tudo ao padrão?'))return;S=Object.assign({},DEF,{boxes:mk('classic')});syncK();apply();save()}
+function shrink(f,max,cb){
+ const r=new FileReader();
+ r.onload=()=>{const i=new Image();i.onload=()=>{
+  const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');
+  c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+  cb(c.toDataURL('image/jpeg',.85));
+ };i.src=r.result};r.readAsDataURL(f);
+}
+$('bgF').onchange=e=>{const f=e.target.files[0];if(f)shrink(f,1920,d=>{S.bgData=d;apply();save()})};
+function togglePanel(){document.body.classList.toggle('panelOff');fit()}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key.toLowerCase()==='h')togglePanel()});
+
+/* arrastar e redimensionar */
+let drag=null;
+KS.forEach(k=>{
+ const el=$(k);
+ el.addEventListener('pointerdown',e=>{
+  if(PRESET)return;
+  sel=k;const b=S.boxes[k];
+  drag={k,rs:e.target.classList.contains('hd'),sx:e.clientX,sy:e.clientY,ox:b.x,oy:b.y,ow:b.w,oh:b.h};
+  el.setPointerCapture(e.pointerId);layout();e.preventDefault();
+ });
+ el.addEventListener('pointermove',e=>{
+  if(!drag||drag.k!==k)return;
+  const b=S.boxes[k],dx=(e.clientX-drag.sx)/K,dy=(e.clientY-drag.sy)/K,sn=v=>S.snap?Math.round(v/10)*10:Math.round(v);
+  if(drag.rs){b.w=Math.max(120,Math.min(1920-b.x,sn(drag.ow+dx)));b.h=Math.max(80,Math.min(1080-b.y,sn(drag.oh+dy)))}
+  else{b.x=Math.max(0,Math.min(1920-b.w,sn(drag.ox+dx)));b.y=Math.max(0,Math.min(1080-b.h,sn(drag.oy+dy)))}
+  layout();
+ });
+ el.addEventListener('pointerup',()=>{if(drag){drag=null;save()}});
+});
+
+/* exportação: este mesmo layout, com as configurações embutidas e o editor oculto */
+function exp(){
+ const cfg=JSON.stringify(S).replace(/</g,'\\u003c');
+ const html=SRC.replace('let PRESET'+'=null;',()=>'let PRESET='+cfg+';');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+ a.download='layout_cena_obs.html';document.body.appendChild(a);a.click();a.remove();
+ $('msg').textContent='Baixado! No OBS, use como Fonte de Navegador de 1920x1080 por cima do jogo e da webcam.';
+ setTimeout(()=>$('msg').textContent='',7000);
+}
+
+if(PRESET){document.body.classList.add('obs');sel=''}
+syncK();apply();fit();
+</script>
+</body>
+</html>
